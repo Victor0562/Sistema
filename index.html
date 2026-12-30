@@ -550,14 +550,12 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;m
 /* ===== v4: ponta a ponta, vidro em camadas, luz do dia ===== */
 #luz,#ceu{position:fixed;inset:0;z-index:-1;pointer-events:none;transition:opacity 2s}
 #luz::before,#luz::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity 2.5s}
-#luz::before{background:linear-gradient(180deg,#9fd0f2 0,#cfe6f4aa 34%,#8fc0e466 62%,#2f5f8c44)}
-[data-h=dia] #luz::before{opacity:.5}
-[data-h=alva] #luz::before{background:linear-gradient(180deg,#5a6fb0,#ff9fa8 45%,#ffd09a88 70%,#5a3f6a55);opacity:.46}
-[data-h=tarde] #luz::before{background:linear-gradient(180deg,#3f3f86,#e5705f 42%,#ffb45f99 66%,#4a214a66);opacity:.5}
-[data-h=noite] #luz::after{background:linear-gradient(180deg,#02040cbb,#02040c55 55%,#02040c99);opacity:.7}
-#ceu{background:linear-gradient(180deg,#5b6b7edd,#46566a88 45%,#26344a33);opacity:0}
-[data-w=nublado] #ceu{opacity:.45}[data-w=chuva] #ceu{opacity:.55}[data-w=tempestade] #ceu{opacity:.75}
-[data-h=noite][data-w] #ceu{filter:brightness(.4)}
+#luz::after{background:linear-gradient(180deg,#02040c66,#02040c22 55%,#02040c66)}[data-h=noite] #luz::after{opacity:.7}
+#ceu{background:linear-gradient(180deg,#8a98a600,#9aa8b566 45%,#8a98a633);opacity:0}[data-w=chuva] #ceu{opacity:.6}[data-w=tempestade] #ceu{opacity:.45}[data-h=noite] #ceu{filter:brightness(.35)}
+[data-c=claro] main::before{background:linear-gradient(180deg,#ffffff8c,#ffffff40 55%,#fff0)}
+[data-c=claro] main h1,[data-c=claro] .hero h1,[data-c=claro] .hero p,[data-c=claro] .rk b{color:#06203f;text-shadow:0 1px 10px #ffffffb3}[data-c=claro] .rk span{color:#6b3d00;text-shadow:0 0 10px #ffffffcc}
+[data-c=claro] .ib,[data-c=claro] .top .ib{background:linear-gradient(150deg,#ffffff30,#ffffff0d),#0a2a52d9}
+[data-h=dia] .chr svg{filter:drop-shadow(0 12px 14px #0a203866) brightness(1.22) saturate(1.08)}[data-h=alva] .chr svg,[data-h=tarde] .chr svg{filter:drop-shadow(0 12px 16px #1a0a2a88) brightness(1.08) sepia(.16)}
 #luz.raio{animation:raio .9s}@keyframes raio{0%{background:#fff0}6%{background:#dff0ffcc}12%{background:#dff0ff22}18%{background:#dff0ffaa}100%{background:#fff0}}
 #scene .chu{display:none}[data-w=chuva] #scene .chu,[data-w=tempestade] #scene .chu{display:inline}
 /* sombra no alto, só para o título continuar legível */
@@ -610,6 +608,8 @@ dialog,#ov .bx2,#cal .w{border-radius:24px;background:linear-gradient(150deg,#ff
 /* aparelho lento: vidro sem desfoque */
 .lq .card,.lq #nav,.lq .ib,.lq .fala,.lq #cv{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.lq .card{background-color:#0a1a34e8}
 @media(prefers-reduced-transparency:reduce){.card,#nav,.fala{background:#0a1a34!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+[data-c=claro] .grid>.card:first-child:not(.jtc,.p2,.al),[data-c=claro] .p1{background:linear-gradient(150deg,#ffffff24,color-mix(in srgb,var(--a) 14%,#ffffff05) 45%,#ffffff05),#0b2850ec}
 </style>
 <div id="cal" role="dialog" aria-modal="true" aria-labelledby="calt" hidden></div>
 <div id="noc" role="dialog" aria-modal="true" aria-label="Modo noite" hidden></div>
@@ -3252,13 +3252,45 @@ const gesto=()=>{const novo=!pronto;pronto=true;const tinha=!!ac;if(on('voz')||o
 for(const e of['pointerup','keydown'])addEventListener(e,()=>{if(!pronto||ac&&ac.state!=='running')gesto()},true);
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){cala();ac.suspend().catch(()=>{})}else{ac.resume().catch(()=>{});nivel(base(),1)}});
 return{fala,cala,ambiente,remonta:monta,onFala:f=>cb=f,onGesto:f=>gestoCb=f,falando:()=>!!atual,on,duck:v=>nivel(v?base()*.25:base(),.4),teste:()=>({ctx:ac?.state,nos:nos.length,atual:atual?.k,fila,buf:Object.keys(buf)})}})();
+/* ---------- o cenário repintado conforme a hora e o tempo ---------- */
+const PINTA=(()=>{
+const hx=c=>{c=c.slice(1);if(c.length<5)c=[...c].map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255)},
+ xh=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join(''),
+ mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),
+ hsl=([r,g,b])=>{const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m;if(!d)return[0,0,l];const s=d/(1-Math.abs(2*l-1)),h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[h,s,l]},
+ rgb=([h,s,l])=>{const f=n=>{const k=(n+h*2)%12,a=s*Math.min(l,1-l);return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0),f(8),f(4)]};
+/* base, contraste, saturação, tinta, força da tinta */
+const LUZES={dia:[.33,.6,.72,'#a9d2f2',.14],alva:[.17,.74,.8,'#ff9c92',.24],tarde:[.11,.76,.85,'#ff6b3d',.26],noite:null};
+const PESO={limpo:0,nublado:.45,chuva:.8,tempestade:1};
+const CEU={dia:['#1f7fdc','#6cbcf4','#d9f1ff'],alva:['#4a5aa6','#e58fa6','#ffd9a0'],tarde:['#43307f','#e0566a','#ffc266']};
+const CINZA={dia:{nublado:['#8398ac','#b2c0cd','#dbe3ea'],chuva:['#63768a','#8b9bab','#b1bec9'],tempestade:['#2c3644','#4c5968','#717e8c']}};
+const nuv=(x,y,s,c,b,o)=>{const e=[[-92,8,50,24],[-46,-12,54,40],[8,-30,62,52],[66,-8,56,40],[116,9,46,22]];return`<g opacity="${o}" transform="translate(${x} ${y}) scale(${s})"><g class="an-float" style="animation-delay:-${(x%7)}s">${e.map(([a,d,r,t])=>`<ellipse cx="${a}" cy="${d+9}" rx="${r}" ry="${t}" fill="${b}"/>`).join('')}${e.map(([a,d,r,t])=>`<ellipse cx="${a}" cy="${d}" rx="${r*.96}" ry="${t*.92}" fill="${c}"/>`).join('')}</g></g>`};
+const NV=[[470,60,.8],[760,150,.62],[585,215,.5],[200,80,1.1],[1010,60,1.15],[90,230,.7],[1130,220,.75]],CHEIO=[[400,-30,1.7],[640,-55,1.9],[860,-20,1.7],[520,70,1.3],[760,95,1.25],[130,-20,1.9],[1090,-10,1.9],[250,110,1.4],[1000,120,1.4]];
+const ceu=(p,h,w,t)=>{const c=(h==='dia'?CINZA.dia[w]:null)||(h!=='dia'&&w!=='limpo'?CEU[h].map((x,i)=>xh(mix(hx(x),hx(CINZA.dia[w][i]),w==='nublado'?.45:.72))):CEU[h]);
+ const id=p+'Zc',sy=h==='dia'?105:t==='torre'?330:318,sx=h==='dia'?705:t==='gelo'||t==='torre'?700:600,sun=h==='dia'?['#fffef2','#fff3bf']:h==='alva'?['#fff4dc','#ffc7a0']:['#fff0c8','#ff9a52'];
+ let o=`<defs><linearGradient id="${id}" x2="0" y2="1">${[[0,0],[.33,1],[.56,2],[1,2]].map(([k,i])=>`<stop offset="${k}" stop-color="${c[i]}"/>`).join('')}</linearGradient><radialGradient id="${id}s"><stop offset="0" stop-color="${sun[0]}"/><stop offset=".3" stop-color="${sun[1]}" stop-opacity=".7"/><stop offset="1" stop-color="${sun[1]}" stop-opacity="0"/></radialGradient></defs><rect x="-80" y="-160" width="1360" height="1040" fill="url(#${id})"/>`;
+ if(w==='limpo'||w==='nublado')o+=`<circle cx="${sx}" cy="${sy}" r="${h==='dia'?230:330}" fill="url(#${id}s)" opacity="${w==='limpo'?1:.4}"/>`+(w==='limpo'?`<circle cx="${sx}" cy="${sy}" r="${h==='dia'?40:58}" fill="${sun[0]}"/>`:'');
+ const k=h==='dia'?(w==='limpo'?['#ffffff','#cfe6f8',.95]:w==='nublado'?['#eef2f6','#a9b8c6',.92]:w==='chuva'?['#8d9cab','#66788a',.95]:['#4a5666','#2d3745',.97]):[xh(mix(hx(h==='alva'?'#ffd3cf':'#ff9f86'),hx('#6c7888'),PESO[w]*.8)),xh(mix(hx(h==='alva'?'#b27fae':'#8c3f78'),hx('#4a5564'),PESO[w]*.8)),w==='limpo'?.8:.92];
+ (w==='limpo'?NV:CHEIO).forEach(([x,y,s])=>o+=nuv(x,y,s,...k));return o};
+const RAIO=(h,g)=>`<g class="an-pulse" opacity="${(1-g*.8).toFixed(2)}" fill="${h==='dia'?'#fff6d8':h==='alva'?'#ffc9b0':'#ff9a5c'}"><path d="M520 -160L600 -160L470 800L250 800Z" opacity=".2"/><path d="M640 -160L690 -160L700 800L570 800Z" opacity=".24"/><path d="M740 -160L800 -160L960 800L800 800Z" opacity=".18"/></g>`;
+return(s,p,t,h,w)=>{const f=s.split('<g class="ly"'),fora=t!=='templo',L=LUZES[h];
+ if(!L){if(w!=='limpo'&&fora)f[1]=f[1].replace(/<\/g>\s*$/,'')+CHEIO.map(([x,y,e])=>nuv(x,y,e,w==='nublado'?'#22304a':'#1a2436','#0d1626',.86)).join('')+'</g>';return f.join('<g class="ly"')}
+ const g=PESO[w],[b,k,sa,ti,tf]=L,T=mix(hx(ti),hx('#8b98a6'),g),esc=1-g*(h==='dia'?.34:.3),M={},sub=b*(fora?1:.92);
+ const cor=c=>M[c]||=(()=>{let v=hx(c);let[H,S,l]=hsl(v);if(S>.6&&l>.52){if(h==='dia'&&H>.4&&H<1&&l>.6)return'#e8f4ff';return c}/* energia mantém o brilho; janela acesa vira reflexo de dia */
+  l=l<.8?sub+l*(1-sub/.8):l;S*=sa*(1-g*.55);v=mix(rgb([H,S,l*esc]),T,tf);return xh(v)})();
+ const z=s=>s.replace(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?=["';\s])/g,cor);
+ return f.map((x,i)=>{if(fora&&i===1)return x.slice(0,x.indexOf('>')+1)+ceu(p,h,w,t)+'</g>';
+  if(i===2&&t==='gelo')return h==='dia'||w!=='limpo'?x.slice(0,x.indexOf('>')+1)+'</g>':x;
+  if(i===2&&t==='torre')return x.slice(0,x.indexOf('>')+1)+'</g>';if(!fora&&i===2)return z(x)+RAIO(h,g);return z(x)}).join('<g class="ly"')}})();
+const cena=t=>scene(t,'bg').replace(/^(<svg[^>]*>)([\s\S]*)<\/svg>$/,(m,a,b)=>a+PINTA(b,'bg',t,horaL(),clima()?.c||'limpo')+'</svg>');
 /* ---------- voz, clima, luz e conversa ---------- */
 const CLI={limpo:'Céu limpo',nublado:'Nublado',chuva:'Chuva',tempestade:'Tempestade'},CIC={limpo:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',noite:'<path d="M19 14a8 8 0 01-9-10 8 8 0 109 10z"/>',nublado:'<path d="M7 18h10a4 4 0 000-8 6 6 0 00-11.500 1.500A3.300 3.300 0 007 18z"/>',chuva:'<path d="M7 14h10a4 4 0 000-8 6 6 0 00-11.500 1.500A3.300 3.300 0 007 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',tempestade:'<path d="M7 13h10a4 4 0 000-8A6 6 0 005.500 6.500 3.300 3.300 0 007 13zM13 13l-3 4h4l-3 4"/>'};
 const clima=()=>{const c=cfg().clima;return c&&CLI[c.c]&&Date.now()-c.t<(c.m?3:4)*36e5?c:null};
-const horaL=()=>{const n=new Date,m=n.getHours()*60+n.getMinutes();return m<300?'noite':m<400?'alva':m<1020?'dia':m<1110?'tarde':'noite'};
-const luz=()=>{const b=document.body,h=horaL(),c=clima()?.c||'limpo';if(b.dataset.h!==h)b.dataset.h=h;if(b.dataset.w!==c)b.dataset.w=c;FX.ambient(theme()+(c==='chuva'||c==='tempestade'?'_c':''));SOM.ambiente(theme(),c,h==='noite')};
+const horaL=()=>{const n=new Date,m=n.getHours()*60+n.getMinutes();const{n:a=330,p:b=1080}=cfg().sol||{};return m<a-30?'noite':m<a+45?'alva':m<b-55?'dia':m<b+25?'tarde':'noite'};
+const pinta=()=>{const t=theme();document.body.dataset.z=[t,G().rank,horaL(),clima()?.c||'limpo'].join();$('#scene').innerHTML=cena(t)};
+const luz=()=>{const b=document.body,h=horaL(),c=clima()?.c||'limpo';if(b.dataset.h!==h)b.dataset.h=h;if(b.dataset.w!==c)b.dataset.w=c;const k=h==='dia'&&c!=='tempestade'&&theme()!=='templo'?'claro':'escuro';if(b.dataset.c!==k)b.dataset.c=k;if($('#scene').firstChild&&b.dataset.z!==[theme(),G().rank,h,c].join())pinta();FX.ambient(theme()+(c==='chuva'||c==='tempestade'?'_c':''));SOM.ambiente(theme(),c,h==='noite')};
 const relampago=()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return true;const l=$('#luz');l.classList.remove('raio');void l.offsetWidth;l.classList.add('raio');return true};
-setInterval(luz,60000);
+setInterval(luz,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){luz();buscaCli()}});
 /* situação atual: a frase falada e o detalhe escrito */
 const situ=g=>{const t=g.tg,h=new Date().getHours();if(G().slp)return['sonoanota','Encerre a noite para registrar o descanso.'];if(!t)return['aval1','Avaliação pendente.'];if(g.idle>=2&&g.ganho===0)return['volta','Escolha a missão mais curta de hoje.'];if(emer())return['relampago','Ela some em até 3 horas.'];if(g.today.full&&!day(g.T).bau)return['bau','Está na Jornada, em Missões.'];if(h<5)return['madruga',''];if(g.today.full)return['missaook','O que vier agora é além do limite.'];
  const f=g.today.q.filter(q=>!q.ok&&q.k!=='sono').sort((a,b)=>b.f-a.f);if(h>=21&&t.c.sono?.on)return['sono',`Deitar até ${t.deitar} vale XP amanhã.`];const x=f[0];if(!x)return['sonoanota',''];if(clima()?.c==='chuva'&&(f.some(q=>q.k==='ler')))return['chuva',`${nf(f.find(q=>q.k==='ler').al)} páginas é a meta de hoje.`];return[{ler:'ler',agua:'agua',passos:'passos',foco:'foco',tarefas:'tarefa'}[x.k],`Faltam ${nf(x.al-x.n)} ${un(x.k,x.al-x.n)}.`]};
@@ -3308,17 +3340,17 @@ const cvEnvia=async t=>{t=t.trim();if(!t||CV.ctl)return;CV.L.push({role:'user',c
  catch(e){const m={cancelled:'Interrompido.',not_granted:'Sem a sua permissão para usar o Claude, eu respondo só com as frases gravadas.',rate_limited:'Limite de uso atingido por agora. Tente mais tarde.',refused:'Não posso responder a isso. Pergunte de outro jeito.'}[e?.code]||'Não consegui responder agora. Tente de novo.';if(e?.code==='not_granted'||e?.code==='sampling_disabled')CV.sm=null;CV.L[CV.L.length-1].content=e?.text||m}
  CV.ctl=null;if(CV.on)cvR()};
 /* clima automático: consulta feita pelo Claude da própria pessoa, no máximo a cada 2 horas */
-let CLB=false;const buscaCli=async man=>{const c=cfg();if(!c.cid||!c.cauto||CLB||mode==='load')return;if(!man&&c.clima&&Date.now()-c.clima.t<(c.clima.m?108e5:15e5))return;CLB=true;
+let CLB=false;const buscaCli=async man=>{const c=cfg();if(!c.cid||!c.cauto||CLB||mode==='load')return;if(!man&&c.clima&&Date.now()-c.clima.t<(c.clima.m?108e5:9e5))return;CLB=true;
  try{let g=c.geo;if(!g||g.q!==c.cid){const nm=c.cid.split(/[,\-\/]/)[0].trim(),uf=c.cid.slice(nm.length).replace(/[^\p{L} ]/gu,'').trim().toLowerCase(),L=(await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&name='+encodeURIComponent(nm))).json()).results||[],EST={ac:'acre',al:'alagoas',ap:'amapá',am:'amazonas',ba:'bahia',ce:'ceará',df:'distrito federal',es:'espírito santo',go:'goiás',ma:'maranhão',mt:'mato grosso',ms:'mato grosso do sul',mg:'minas gerais',pa:'pará',pb:'paraíba',pr:'paraná',pe:'pernambuco',pi:'piauí',rj:'rio de janeiro',rn:'rio grande do norte',rs:'rio grande do sul',ro:'rondônia',rr:'roraima',sc:'santa catarina',sp:'são paulo',se:'sergipe',to:'tocantins'},e=EST[uf]||uf,r=L.find(x=>e&&(x.admin1||'').toLowerCase()===e)||L.find(x=>x.country_code==='BR')||L[0];if(!r)throw{m:'Não achei essa cidade. Confira o nome.'};g={q:c.cid,la:r.latitude,lo:r.longitude,n:r.name+(r.admin1?', '+r.admin1:'')}}
-  const w=(await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.la}&longitude=${g.lo}&current=temperature_2m,precipitation,weather_code`)).json()).current,k=w.weather_code,x=k>=95?'tempestade':(k>=51&&k<=67)||(k>=80&&k<=82)||w.precipitation>0?'chuva':k>=2?'nublado':'limpo';
-  put('cfg','main',{...cfg(),geo:g,clima:{c:x,t:Date.now(),temp:Math.round(w.temperature_2m)}});luz();if(man)toast(`${g.n}: ${CLI[x].toLowerCase()}, ${Math.round(w.temperature_2m)} graus.`)}
+  const w0=(await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.la}&longitude=${g.lo}&current=temperature_2m,precipitation,weather_code&daily=sunrise,sunset&timezone=auto&forecast_days=1`)).json()),dd=w0.daily,mi=x=>x?+x.slice(11,13)*60+ +x.slice(14,16):0,sol=mi(dd?.sunrise?.[0])&&mi(dd?.sunset?.[0])?{n:mi(dd.sunrise[0]),p:mi(dd.sunset[0])}:null,w=w0.current,k=w.weather_code,x=k>=95?'tempestade':(k>=51&&k<=67)||(k>=80&&k<=82)||w.precipitation>0?'chuva':k>=2?'nublado':'limpo';
+  put('cfg','main',{...cfg(),...(sol?{sol}:{}),geo:g,clima:{c:x,t:Date.now(),temp:Math.round(w.temperature_2m)}});luz();if(man)toast(`${g.n}: ${CLI[x].toLowerCase()}, ${Math.round(w.temperature_2m)} graus.`)}
  catch(e){if(man)toast(e?.m||'Não consegui consultar o tempo agora.')}CLB=false};
 setInterval(()=>{if(!document.hidden)buscaCli()},6e5);
-const cliR=()=>{const k=clima(),c=cfg();dlg.innerHTML=`<h2 id="dt">Como está o tempo aí?</h2><p class="mu sm" style="margin:6px 0 12px">O cenário acompanha: a chuva só cai, e só faz barulho, quando está chovendo.</p><div class="ch3 cl4">${Object.keys(CLI).map(x=>`<button type="button" class="sec" data-a="cl4" data-x="${x}" aria-pressed="${k?.c===x}">${I(CIC[x])}${CLI[x]}</button>`).join('')}</div><form id="clf"><label>Sua cidade<input id="cl-cid" maxlength="80" placeholder="Cidade e estado" value="${esc(c.cid||'')}"></label><label class="lk"><input type="checkbox" id="cl-auto" ${c.cauto?'checked':''}> Atualizar sozinho</label><p class="mu sm">O tempo vem do serviço Open-Meteo e é conferido a cada meia hora com o planner aberto. Só a cidade é enviada.</p><div class="row sp"><button type="button" class="sec" data-a="x">Fechar</button><button class="pri">Salvar</button></div></form>`;if(!dlg.open)dlg.showModal()};
+const cliR=()=>{const k=clima(),c=cfg();dlg.innerHTML=`<h2 id="dt">Como está o tempo aí?</h2><p class="mu sm" style="margin:6px 0 12px">O cenário acompanha: a chuva só cai, e só faz barulho, quando está chovendo.</p><div class="ch3 cl4">${Object.keys(CLI).map(x=>`<button type="button" class="sec" data-a="cl4" data-x="${x}" aria-pressed="${k?.c===x}">${I(CIC[x])}${CLI[x]}</button>`).join('')}</div><form id="clf"><label>Sua cidade<input id="cl-cid" maxlength="80" placeholder="Cidade e estado" value="${esc(c.cid||'')}"></label><label class="lk"><input type="checkbox" id="cl-auto" ${c.cauto?'checked':''}> Atualizar sozinho</label><p class="mu sm">O tempo vem do serviço Open-Meteo e é conferido a cada 15 minutos com o planner aberto. Só a cidade é enviada.</p><div class="row sp"><button type="button" class="sec" data-a="x">Fechar</button><button class="pri">Salvar</button></div></form>`;if(!dlg.open)dlg.showModal()};
 document.addEventListener('submit',e=>{if(e.target.id==='cvf'){e.preventDefault();if(CV.ctl)return CV.ctl.abort();const i=$('#cvi'),t=i.value;i.value='';cvEnvia(t)}if(e.target.id==='clf'){e.preventDefault();e.stopImmediatePropagation();const cid=$('#cl-cid').value.trim(),a=$('#cl-auto').checked;dlg.close();if(!ready())return;put('cfg','main',{...cfg(),cid,cauto:a&&!!cid,ctry:0});if(a&&cid)buscaCli(true)}},true);
 let shown='';
 const render=()=>{GC=null;const a=document.activeElement;if(a&&$('#v').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)){dirty=true;return}dirty=false;
- const t=theme();if(shown!==t+G().rank){shown=t+G().rank;luz();document.body.dataset.t=t;$('#scene').innerHTML=scene(t,'bg')}
+ const t=theme();if(shown!==t+G().rank){shown=t+G().rank;luz();document.body.dataset.t=t;pinta()}
  $('#nav').innerHTML=`<b>2027</b>`+NAV.map(([k,n,d])=>`<a href="#${k}" class="${d?'d':k==='jornada'?'jor':''}" ${U.v===k?'aria-current="page"':''}>${ic[k]}${n}</a>`).join('')+`<button class="mais" data-a="mais" ${NAV.find(x=>x[0]===U.v)[2]?'aria-current="page"':''}>${ic.mais}Mais</button><div class="sw">${Object.keys(SC).map(t=>`<button data-a="th" data-x="${t}" aria-pressed="${theme()===t}" aria-label="Tema ${TN[t]}" title="${TN[t]}">${swt(t)}</button>`).join('')}</div><button class="aj2" data-a="aj">${ic.aj}Ajustes</button>`;
  const fx=a?.dataset?.a&&$('#v').contains(a)?[a.dataset.a,a.dataset.x]:0;$('#v').innerHTML=V[U.v]();
  if(fx)[...document.querySelectorAll('#v [data-a]')].find(b=>b.dataset.a===fx[0]&&b.dataset.x===fx[1])?.focus({preventScroll:true});document.querySelectorAll('#v [data-h]').forEach(b=>FX.hold(b,900,()=>solta(()=>A[b.dataset.h](b.dataset.x))));{const j=$('.jt [aria-pressed=true]');if(j)j.parentNode.scrollLeft=j.offsetLeft-j.parentNode.offsetLeft-90}gfx()};
